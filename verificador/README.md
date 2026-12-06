@@ -1,3 +1,11 @@
+# Verificador distribuído no Learner Lab
+
+Comece com o teste de integração local, a partir desta pasta:
+
+    python -m testes.fluxo
+
+Em seguida, abra [o guia de implantação](infra/LEIA.md). O modelo cria uma API EC2, dois trabalhadores EC2 em sub-redes escolhidas pela equipe, um bucket S3, uma tabela DynamoDB e filas SQS principal e de falhas. O cliente envia trabalhos via HTTP. Os testes locais usam armazenamento e fila em memória, preservando o código da API e do processamento.
+
 # Verificação de similaridade textual
 Primeira etapa local. Abra a pasta no VS Code. Requer Python 3.9 ou superior e usa apenas a biblioteca padrão. No terminal, execute
 
@@ -10,7 +18,7 @@ O comparador normaliza maiúsculas e pontuação e representa cada texto pelo co
 
 Cada processo recebe os dados já preparados e compara blocos de até 32 pares. Dois processos locais exercitam o paralelismo interno do trabalhador. A comparação exigida entre uma e duas instâncias EC2 será medida na nuvem.
 
-## Questões para a equipe decidir antes do deploy
+## Questões para a equipe justificar na apresentação
 - Entrada REST recebe a submissão. Qual identificador a equipe reutilizará após um timeout? Como reenfileirar lotes se o envio parar pela metade?
 - Dois trabalhadores EC2 em zonas distintas consomem a mesma fila SQS. Como a segunda instância reconhece um lote concluído após uma reentrega?
 - Avaliar S3 para textos e resultados e DynamoDB para acompanhamento. Quem escreve cada dado? Qual leitura precisa ser fortemente consistente?
