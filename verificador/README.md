@@ -54,7 +54,7 @@ python -u ensaio.py $url --arquivos 120 --kib 40 | Tee-Object -FilePath ensaio-f
 Com ambos os workers ativos, confirme pelo journal que o worker escolhido está processando o pedido. Só então solicite a parada de um worker em outro terminal (confira o ID e use perfil/região corretos); preserve a API e o outro worker. Registre o horário da solicitação, acompanhe o pedido e registre o horário da conclusão. O ensaio valida o conjunto completo de pares e rejeita resultados incompletos ou duplicados.
 
 Medições comunicadas pela equipe em 07/12/2026:
-- Carga mínima (60 textos): mediana histórica de 4,2 s com uma e duas instâncias (três execuções em cada configuração); sem ganho demonstrado nessa carga.
+- Carga mínima (60 textos): mediana histórica de 4,2 s com uma e duas instâncias (quantidade de repetições não confirmada); sem ganho demonstrado nessa carga.
 - Ensaio de 60 textos de aproximadamente 40 KiB: 11,5 s com 28/28 lotes e 1.770 pares únicos.
 - Ensaio de 120 textos de aproximadamente 40 KiB: 112/112 lotes e 7.140 pares únicos; referência histórica sem falha de 40,8 s (outro ensaio: 47,2 s); último teste com interrupção: 74,9 s. Intervalo aproximado da solicitação de parada à última gravação do log: 68,4 s. Esse intervalo inclui observação/validação do resultado, não é o instante físico exato da falha.
 
