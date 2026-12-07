@@ -1,4 +1,4 @@
-"""Mede uma verificação com 60 textos sintéticos reproduzíveis."""
+"""Mede uma verificação com textos sintéticos reproduzíveis."""
 import argparse
 import json
 import random
@@ -11,12 +11,12 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 
-def gerar(pasta, kib):
+def gerar(pasta, kib, quantidade=60):
     rng = random.Random(20261207)
     vocabulario = ("amostra cidade equipe modelo análise pesquisa valor tempo rio escola "
                    "estudo medida dado fonte série frequência registro média turma teste").split()
     primeiro = ""
-    for indice in range(60):
+    for indice in range(quantidade):
         palavras = []
         tamanho = 0
         while tamanho < kib * 1024:
@@ -67,10 +67,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
     parser.add_argument("--kib", type=int, default=16, help="KiB aproximados por texto (1 a 64)")
+    parser.add_argument("--arquivos", type=int, default=60, help="Quantidade de textos (2 a 200)")
     args = parser.parse_args()
+    if not 2 <= args.arquivos <= 200:
+        parser.error("Escolha de 2 a 200 arquivos.")
     if not 1 <= args.kib <= 64:
         parser.error("Escolha de 1 a 64 KiB por texto.")
     with TemporaryDirectory() as destino:
         pasta = Path(destino)
-        gerar(pasta, args.kib)
+        gerar(pasta, args.kib, args.arquivos)
+        textos = {p.name: p.read_text(encoding="utf-8") for p in pasta.glob("*.txt")}
+        if len(json.dumps(textos).encode()) > 8_000_000:
+            parser.error("Pedido acima do limite da API. Reduza --arquivos ou --kib.")
         medir(args.url, pasta)
