@@ -6,6 +6,9 @@ import subprocess
 import sys
 import time
 import uuid
+from http.client import IncompleteRead
+from itertools import combinations
+from urllib.error import HTTPError, URLError
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
@@ -40,9 +43,29 @@ def medir(url, pasta):
     print(saida, flush=True)
     consulta = next(linha.split(": ", 1)[1] for linha in saida.splitlines()
                     if linha.startswith("Acompanhamento:"))
+    acompanhar(consulta, pasta, inicio)
+
+
+def consultar(url, timeout):
+    for tentativa in range(4):
+        try:
+            with urlopen(url, timeout=timeout) as resposta:
+                return json.load(resposta)
+        except (HTTPError, URLError, TimeoutError, ConnectionError, IncompleteRead) as erro:
+            if isinstance(erro, HTTPError) and erro.code < 500:
+                raise SystemExit(f"Consulta recusada: {erro}") from erro
+            if tentativa == 3:
+                raise SystemExit(f"Consulta indisponível. Retome pelo link de acompanhamento. {erro}") from erro
+            print(f"Falha na consulta. Nova tentativa em {2**tentativa}s.", flush=True)
+            time.sleep(2**tentativa)
+
+
+def acompanhar(consulta, pasta, inicio=None):
+    retomado = inicio is None
+    if retomado:
+        inicio = time.monotonic()
     while True:
-        with urlopen(consulta, timeout=20) as resposta:
-            estado = json.load(resposta)
+        estado = consultar(consulta, 20)
         segundos = time.monotonic() - inicio
         print(f"{segundos:.1f}s | {estado['concluidos']}/{estado['lotes']} lotes", flush=True)
         if estado["estado"] == "concluido":
@@ -50,22 +73,22 @@ def medir(url, pasta):
         if segundos > 300:
             raise SystemExit("Limite de acompanhamento atingido. Consulte a URL acima.")
         time.sleep(1)
-    with urlopen(consulta+"/resultados", timeout=60) as resposta:
-        linhas = json.load(resposta)["resultados"]
+    linhas = consultar(consulta+"/resultados", 60)["resultados"]
     arquivos = sorted(pasta.glob("*.txt"))
-    from itertools import combinations
     esperados = set(combinations([p.name for p in arquivos], 2))
     encontrados = {tuple(sorted((a,b))) for a,b,_ in linhas}
     if encontrados != esperados or len(linhas) != len(esperados):
         raise SystemExit("Resultados incompletos ou duplicados.")
     total = sum(p.stat().st_size for p in arquivos)
-    print(f"Arquivos={len(arquivos)} TotalKiB={total/1024:.1f} TempoSegundos={segundos:.1f} "
+    campo_tempo = "SegundosDesdeRetomada" if retomado else "TempoSegundos"
+    print(f"Arquivos={len(arquivos)} TotalKiB={total/1024:.1f} {campo_tempo}={segundos:.1f} "
           f"Lotes={estado['concluidos']}/{estado['lotes']} ParesUnicos={len(encontrados)}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
+    parser.add_argument("--retomar", action="store_true", help="Usa a URL de acompanhamento sem enviar pedido")
     parser.add_argument("--kib", type=int, default=16, help="KiB aproximados por texto (1 a 64)")
     parser.add_argument("--arquivos", type=int, default=60, help="Quantidade de textos (2 a 200)")
     args = parser.parse_args()
@@ -79,4 +102,7 @@ if __name__ == "__main__":
         textos = {p.name: p.read_text(encoding="utf-8") for p in pasta.glob("*.txt")}
         if len(json.dumps(textos).encode()) > 8_000_000:
             parser.error("Pedido acima do limite da API. Reduza --arquivos ou --kib.")
-        medir(args.url, pasta)
+        if args.retomar:
+            acompanhar(args.url.rstrip('/'), pasta)
+        else:
+            medir(args.url, pasta)
