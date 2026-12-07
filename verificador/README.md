@@ -63,8 +63,5 @@ A fila é Standard (entrega pelo menos uma vez), com visibility timeout de 60 s 
 ## Custo
 [Estimativa salva na AWS Pricing Calculator](https://calculator.aws/#/estimate?id=f1effa778b356341fb11bc13f45def5ddef1d87b). Confira o cenário de utilização exibido antes de citar o total: 100 horas/mês por instância e 730 horas/mês são cenários distintos.
 
-## Encerramento
-Depois da apresentação, remova os recursos do projeto conforme [infra/LEIA.md](infra/LEIA.md). Não execute a remoção antes da demonstração. Não publique credenciais temporárias, arquivos locais de configuração, logs com dados reais nem documentos de alunos.
-
 ## Uso de IA
 Apoio de Codex/ChatGPT no desenvolvimento e revisão do comparador, exemplos, código/scripts e procedimentos de teste e implantação. A equipe deve validar as decisões de arquitetura, redigir o documento de entrega e estar apta a explicar o código.
